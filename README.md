@@ -1,6 +1,7 @@
 # Customer Churn Prediction — Graph Visualization Project
 
 **Course:** DSE3151 – Graph Visualization, Manipal University Jaipur
+
 **Task:** Predict whether a telecom customer will churn (cancel their subscription), using data visualization to understand the dataset and to compare model performance.
 
 ---
