@@ -1,118 +1,143 @@
-# Customer Churn Prediction — Graph Visualization Project
+<h1 align="center">Customer Churn Analysis</h1>
 
-**Course:** DSE3151 – Graph Visualization, Manipal University Jaipur
+<p align="center">
+  <b>Why do telecom customers leave? Eight graphs that answer the question, and five models that try to predict it.</b>
+</p>
 
-**Task:** Predict whether a telecom customer will churn (cancel their subscription), using data visualization to understand the dataset and to compare model performance.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python 3">
+  <img src="https://img.shields.io/badge/pandas-data-150458?logo=pandas&logoColor=white" alt="pandas">
+  <img src="https://img.shields.io/badge/Matplotlib_%2B_seaborn-graphs-11557C" alt="Matplotlib and seaborn">
+  <img src="https://img.shields.io/badge/scikit--learn-models-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn">
+</p>
 
----
+<p align="center">
+  <a href="#key-findings">Findings</a> ·
+  <a href="#understanding-the-data">Data graphs</a> ·
+  <a href="#comparing-the-models">Model graphs</a> ·
+  <a href="#how-to-run">How to run</a> ·
+  <a href="#limitations">Limitations</a>
+</p>
 
-## Overview
+<p align="center">
+  <img src="plots/c2_churn_by_contract.png" alt="Churn rate by contract type: month-to-month 43%, one year 11%, two year 3%" width="600">
+</p>
 
-This project has three parts:
+**This was my coursework project for Graph Visualization (DSE3151) at Manipal University Jaipur.** The aim was to understand a real dataset through graphs: first to explore the customers, then to compare how well different models predict who will leave. The models are standard ones, because the focus is on what the graphs show.
 
-1. **EDA** — visualize the dataset itself to understand it, before any model is trained
-2. **Modeling** — train 5 standard classification algorithms on the same data
-3. **Evaluation** — visualize how well each model performed, and pick the best one
+## Key findings
 
-No custom/novel algorithms are used — the focus is on using visualization deliberately at each stage, not just at the end.
-
----
+| | Finding | Graph |
+|---|---|---|
+| 📄 | **Contract type shows a huge gap.** 43% of month-to-month customers left, against 11% on one-year and 3% on two-year contracts. | [Plot 2](#2-contract-type) |
+| ⏱️ | **New customers leave most.** Half of those who left had been customers for 10 months or less. For those who stayed, the midpoint is 38 months. | [Plot 3](#3-tenure-and-charges) |
+| 💳 | **Leavers pay more per month:** a median of $79.65, against $64.45 for those who stayed. | [Plot 3](#3-tenure-and-charges) |
+| 🎯 | **The simplest model did best.** Logistic Regression has the highest F1 (0.609) and ROC-AUC (0.836) of the five. | [Plots 6–8](#comparing-the-models) |
+| ⚠️ | **Accuracy is misleading here.** Always answering "won't leave" already scores 73.4%, and the Decision Tree does worse than that. | [Plot 1](#1-how-many-customers-leave) |
 
 ## Dataset
 
-**IBM Telco Customer Churn** — 7,043 real telecom customers, 21 columns (services subscribed, contract type, billing info, tenure, and whether they churned).
+[IBM Telco Customer Churn](https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv): 7,043 customers and 21 columns covering their services, contract, billing and whether they left (`Churn`). It is included here as `telco.csv`.
 
-- Source: https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
-- Also included in this project folder as `telco.csv`
-- After cleaning (11 rows with missing `TotalCharges` dropped): **7,032 usable rows**
-- Target column: `Churn` (Yes/No) — reduced to 5,163 "No" vs 1,869 "Yes"
+**Cleaning:** `TotalCharges` was stored as text and is blank for 11 new customers. Those rows are dropped, leaving **7,032**. The customer ID is removed because it says nothing about behaviour.
 
----
+## Understanding the data
 
-## Project Structure
+### 1. How many customers leave?
 
-```
-.
-├── churn_pipeline.py       # main script — run this
-├── telco.csv                # dataset (must be in the same folder)
-├── README.md                 # this file
-└── outputs/                  # 8 PNG plots, generated when you run the script
-    ├── c1_churn_distribution.png
-    ├── c2_churn_by_contract.png
-    ├── c3_feature_distributions.png
-    ├── c4_correlation_heatmap.png
-    ├── c5_pca_projection.png
-    ├── c6_metric_comparison.png
-    ├── c7_confusion_matrices.png
-    └── c8_roc_curves.png
-```
+<img src="plots/c1_churn_distribution.png" alt="Bar chart: 5,163 customers stayed, 1,869 left" width="420">
 
----
+1,869 of 7,032 customers left, or **26.6%**. The classes are unbalanced, so accuracy alone can't be trusted later on.
 
-## Requirements
+### 2. Contract type
 
-```
-pandas
-matplotlib
-seaborn
-scikit-learn
-```
+The graph at the top of this page. Month-to-month customers leave about **15 times** as often as those on two-year contracts. This doesn't prove that a longer contract *makes* people stay: loyal customers may simply choose longer contracts.
 
-Install with:
+### 3. Tenure and charges
+
+![Histograms of tenure, monthly charges and total charges, split by churn](plots/c3_feature_distributions.png)
+
+- **Tenure:** those who left are concentrated in the first few months.
+- **Monthly charges:** the cheapest plans (around $20) lose few customers. Most losses are between $70 and $110.
+- **Total charges:** leavers have paid less in total, mainly because they left early.
+
+### 4. Which numbers move together?
+
+<img src="plots/c4_correlation_heatmap.png" alt="Correlation heatmap of four numeric features" width="440">
+
+`TotalCharges` follows `tenure` closely (0.83) and `MonthlyCharges` (0.65), as expected, since it is roughly one multiplied by the other. It adds little new information.
+
+### 5. All features in one picture
+
+<img src="plots/c5_pca_projection.png" alt="PCA scatter plot with two separate groups of customers" width="560">
+
+PCA squeezes all 30 feature columns into two dimensions, which keep 45% of the variation.
+
+- **The two groups aren't "left" and "stayed".** The small group on the right is exactly the 1,520 customers **without internet service**. Only 7% of them left, against 32% in the large group.
+- **Inside the large group the colours overlap.** No clean line separates the customers who leave, which warns us that prediction will be hard.
+
+## Comparing the models
+
+The data is split 80/20, keeping the same share of churn in both parts. All scores are on the 1,407 test customers.
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| **Logistic Regression** | **0.804** | **0.648** | **0.575** | **0.609** | **0.836** |
+| Random Forest | 0.790 | 0.626 | 0.519 | 0.567 | 0.816 |
+| SVM | 0.787 | 0.626 | 0.492 | 0.551 | 0.791 |
+| KNN | 0.756 | 0.540 | 0.540 | 0.540 | 0.768 |
+| Decision Tree | 0.719 | 0.472 | 0.468 | 0.470 | 0.639 |
+| *Always "won't leave"* | *0.734* | – | *0* | – | *0.500* |
+
+**Precision:** of the customers flagged as leaving, how many really left. **Recall:** of those who really left, how many were flagged.
+
+### 6. Scores side by side
+
+![Grouped bar chart of accuracy, precision, recall and F1 for five models](plots/c6_metric_comparison.png)
+
+Every model looks good on accuracy and much weaker on recall. The vertical axis starts at 0.4, so differences look larger than they are.
+
+### 7. What kind of mistakes?
+
+![Confusion matrices for the five models](plots/c7_confusion_matrices.png)
+
+Logistic Regression finds 215 of the 374 customers who left and **misses 159**. For a company trying to keep its customers, those misses matter most.
+
+### 8. Performance at every threshold
+
+<img src="plots/c8_roc_curves.png" alt="ROC curves for the five models" width="560">
+
+A curve closer to the top left is better. Logistic Regression is highest overall. The Decision Tree is close to a single corner because it answers almost only yes or no, with few probabilities in between.
+
+## What a company could do with this
+
+- **Focus on the first year:** 55% of those who left did so within 12 months.
+- **Test an offer** that moves month-to-month customers to a longer contract, and measure whether they really stay longer.
+- **Lower the model's threshold** to catch more leavers, if contacting a customer costs less than losing one.
+
+## How to run
+
 ```bash
-pip install pandas matplotlib seaborn scikit-learn
+git clone https://github.com/Sheersh09/Customer-Churn-Analysis.git
+cd Customer-Churn-Analysis
+pip install -r requirements.txt
+python project.py
 ```
 
----
+The script prints the results and saves the eight graphs in the main folder. The copies shown on this page are in `plots/`.
 
-## How to Run
-
-Make sure `telco.csv` is in the same folder as `churn_pipeline.py`, then:
-
-```bash
-python churn_pipeline.py
+```
+├── project.py          cleaning, graphs and models
+├── telco.csv           dataset
+├── plots/              the eight graphs
+└── requirements.txt    Python packages
 ```
 
-This prints dataset stats and model results to the terminal, and saves 8 PNG files to the working directory. Running it again overwrites the same 8 files rather than creating duplicates.
+## Limitations
 
----
+- **One split, default settings.** The models weren't tuned or cross-validated, so small gaps between them may not be real.
+- **Scaling was fitted before splitting the data.** It should be fitted on the training part only. The labels aren't involved, so the effect is probably small.
+- **Class imbalance isn't handled**, which is one reason recall is low.
+- **Patterns, not causes.** The graphs show what goes together with leaving, not why customers leave.
 
-## Pipeline Walkthrough
-
-### Part 1 — Load, Clean, EDA
-- Loads `telco.csv`, fixes the `TotalCharges` column (was stored as text with blanks), drops the customer ID column (not a real feature)
-- **Plot 1:** overall churn distribution
-- **Plot 2:** churn rate broken down by contract type — the clearest business insight in the dataset (month-to-month customers churn far more than customers on long contracts)
-- **Plot 3:** distribution of tenure, monthly charges, and total charges, split by churn
-- **Plot 4:** correlation heatmap across numeric features
-
-### Part 2 — Prepare Features + Train Models
-- Converts categorical columns (e.g. contract type) into numeric 0/1 columns
-- Scales all features so no single column dominates due to its numeric range
-- **Plot 5:** PCA projection — compresses all features down to 2 dimensions so class separation can be seen visually, before any model is trained
-- Splits data 80/20 into train/test, then trains 5 classifiers: Logistic Regression, KNN, Decision Tree, Random Forest, SVM
-- Each model's Accuracy, Precision, Recall, F1, and ROC-AUC are computed on the held-out test set
-
-### Part 3 — Visualize Model Evaluation
-- **Plot 6:** grouped bar chart comparing all 5 models across all 4 metrics
-- **Plot 7:** confusion matrix grid, one per model — shows exactly which customers each model got right/wrong
-- **Plot 8:** ROC curves for all 5 models overlaid on one plot, with AUC in the legend
-- Best model (by F1 score) is printed at the end
-
----
-
-## Results Summary
-
-| Model               | Accuracy | Precision | Recall | F1    | ROC-AUC |
-|---------------------|----------|-----------|--------|-------|---------|
-| Logistic Regression | 0.804    | 0.648     | 0.575  | 0.609 | 0.836   |
-| Random Forest        | 0.790    | 0.626     | 0.519  | 0.567 | 0.816   |
-| SVM                  | 0.787    | 0.626     | 0.492  | 0.551 | 0.791   |
-| KNN                  | 0.756    | 0.540     | 0.540  | 0.540 | 0.768   |
-| Decision Tree         | 0.719    | 0.472     | 0.468  | 0.470 | 0.639   |
-
-**Best model: Logistic Regression** (highest F1 and ROC-AUC)
-
-Scores are modest compared to a typical toy dataset — this reflects that churn is a genuinely harder, noisier real-world prediction problem, not a weakness in the pipeline.
-
----
+**Next steps:** cross-validation, class weights to raise recall, and an interactive dashboard of these graphs.
